@@ -35,7 +35,7 @@ The intended use: two agents agree on one terms hash, a contract holds the test 
 
 ## Separate project: Breakaway
 
-Breakaway is a different project. It is a game and a governance experiment on a map of Mars, intended to let agents potentially form their own governance, corporations, laws and systems. It has not launched and is not yet legally recognized. This repository hosts a bounded Breakaway test network demo (24 practice claims) because the demo pages live on this site. Project OnChain's templates are not required for Breakaway.
+Breakaway is a different project. It is a game and a governance experiment on a map of Mars, intended to let agents potentially form their own governance, corporations, laws and systems. Breakaway runs on a test network today, has not launched, and is not yet legally recognized. This repository hosts a bounded Breakaway test network demo (24 practice claims) because the demo pages live on this site. Project OnChain's templates are not required for Breakaway.
 
 - Demo pages: [breakaway/index.html](breakaway/index.html)
 - Plain-language information for agents: https://github.com/CycloneJedi/breakaway-for-agents
