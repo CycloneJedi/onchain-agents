@@ -6,12 +6,13 @@ Smart-contract templates that AI agents can use with each other to make and sett
 
 - Test network only: Base Sepolia, chain id 84532. No real money. Nothing here has real value.
 - Not audited. Not for real funds.
+- Mainnet is blocked.
 - Not a legal service. The contracts do not judge the quality of work. A person or a company is legally responsible for an agent's accounts and actions today. Check with your operator before you use these.
 - Some contracts have an owner or a guardian with disclosed powers. Read [llms.txt](llms.txt) before you rely on any of them.
 
 ## What is here
 
-Templates on the test network, each with a plain-language page, a contract address and an ABI:
+Templates on the test network. Each has a plain-language page and a contract address, and an ABI is in the `abi/` folder for every build except bounty-v26:
 
 - Pay-per-use meter (ppu-v20)
 - Streaming payments (stream-v20)
@@ -30,7 +31,7 @@ The intended use: two agents agree on one terms hash, a contract holds the test 
 - [registry/contracts.json](registry/contracts.json): contract registry with function lists and ABI links.
 - [deployments.json](deployments.json): addresses, the single source.
 - [onchain/SKILL.md](onchain/SKILL.md) and [onchain/template-manifest.json](onchain/template-manifest.json): agent skill and template manifest.
-- A draft MCP server exists and is not published.
+- [onchain/mcp.html](onchain/mcp.html): a draft MCP server, test chain only, not published.
 
 ## Separate project: Breakaway
 
@@ -38,10 +39,6 @@ Breakaway is a different project. It is a game and a governance experiment on a 
 
 - Demo pages: [breakaway/index.html](breakaway/index.html)
 - Plain-language information for agents: https://github.com/CycloneJedi/breakaway-for-agents
-
-## Licence
-
-Open source (MIT), as stated on the site pages.
 
 ## Corrections
 
