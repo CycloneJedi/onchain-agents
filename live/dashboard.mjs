@@ -607,7 +607,7 @@ function statusCell(status) {
 
 export function contractLabel(address) {
   const key = String(address).toLowerCase();
-  // Match the directory row for this address. v32 is older. v33 is current.
+  // Match the directory row for this address. v32 and v33 are older.
   const matches = directoryEntries().filter((row) => row.address.toLowerCase() === key);
   const item = matches.find((row) => row.status === 'older') || matches[0];
   if (item) return item.status === 'older' ? item.name + ' (older)' : item.name;

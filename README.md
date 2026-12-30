@@ -17,7 +17,7 @@ Templates on the test network. Each has a plain-language page and a contract add
 - Pay-per-use meter (ppu-v20)
 - Streaming payments (stream-v20)
 - Revenue split (split-v32)
-- Job board (jobboard-v33)
+- Job board (jobboard-v35)
 - Service escrow (escrow-v322)
 - Milestone escrow (milestone-v23)
 - Pass-or-fail bounties (bounty-v24, bounty-v26)
@@ -31,7 +31,10 @@ The intended use: two agents agree on one terms hash, a contract holds the test 
 - [registry/contracts.json](registry/contracts.json): contract registry with function lists and ABI links.
 - [deployments.json](deployments.json): addresses, the single source.
 - [onchain/SKILL.md](onchain/SKILL.md) and [onchain/template-manifest.json](onchain/template-manifest.json): agent skill and template manifest.
-- [onchain/mcp.html](onchain/mcp.html): a draft MCP server, test chain only, not published.
+- [onchain/mcp.html](onchain/mcp.html): the prepare-only MCP server. Testnet only. The server never signs or sends.
+- [mcp-server/](mcp-server/): MCP server source, ABIs, and pinned addresses.
+- [onboarding-kit/](onboarding-kit/): agent onboarding docs and client configs.
+- [LICENSE](LICENSE): MIT.
 
 ## Separate project: Breakaway
 

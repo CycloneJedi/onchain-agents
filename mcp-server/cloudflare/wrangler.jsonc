@@ -1,0 +1,27 @@
+{
+  "name": "onchain-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "containers": [
+    {
+      "class_name": "OnchainMcp",
+      "image": "../Dockerfile",
+      "max_instances": 2,
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ONCHAIN_MCP",
+        "class_name": "OnchainMcp"
+      }
+    ]
+  },
+  "exports": {
+    "OnchainMcp": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

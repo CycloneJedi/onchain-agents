@@ -280,9 +280,11 @@ assert(cfg.labels.JB33 === 'JobBoard v33', cfg.labels.JB33);
 assert(cfg.labels.ESC33 === 'Job escrow, v33 set', cfg.labels.ESC33);
 const v33Board = listed(cfg.addresses.JB33);
 const v33Escrow = listed(cfg.addresses.ESC33);
-assert(v33Board && v33Board.status === 'current' && v33Board.abiKey === 'JB33' && v33Board.name === 'JobBoard v33', 'JobBoard v33 is not a current directory row');
-assert(v33Escrow && v33Escrow.status === 'current' && v33Escrow.abiKey === 'ESC33' && v33Escrow.name === 'Job escrow, v33 set', 'v33 escrow is not current');
-for (const address of [cfg.addresses.JB33_FEE, cfg.addresses.JB33_RECORDER, cfg.addresses.JB33_RESOLVER, cfg.addresses.JB33_REGISTRY]) {
+assert(v33Board && v33Board.status === 'older' && v33Board.abiKey === 'JB33' && v33Board.name === 'JobBoard v33', 'JobBoard v33 is not an older directory row');
+assert(v33Escrow && v33Escrow.status === 'older' && v33Escrow.abiKey === 'ESC33' && v33Escrow.name === 'Job escrow, v33 set', 'v33 escrow is not older');
+assert(listed(cfg.addresses.JB33_RECORDER)?.status === 'older', 'v33 recorder is not older');
+assert(listed(cfg.addresses.JB33_RESOLVER)?.status === 'older', 'v33 resolver is not older');
+for (const address of [cfg.addresses.JB33_FEE, cfg.addresses.JB33_REGISTRY]) {
   assert(listed(address)?.status === 'current', address + ' is not current');
 }
 const onchainNames = directory.filter((item) => item.group === 'Project OnChain').map((item) => item.name);
@@ -336,8 +338,8 @@ assert(page.includes('not a full history'), 'covered-window wording missing');
 assert(page.includes('OnChain jobs in covered window counts JobPosted'), 'jobs note still implies a full day');
 assert(page.includes('not a full calendar-day total'), 'jobs note omits the calendar-day limit');
 assert(page.includes('at most 3000 blocks, about 10 minutes on Base Sepolia'), 'jobs note omits the window length');
-assert(page.includes('JobBoard v33 is the current build for new jobs. JobBoard v32 is an older build that is still live on Base Sepolia while its open jobs finish, and the primary metrics below still follow it. JobBoard v31 stays in the older rows.'), 'intro copy drifted');
-assert(page.includes('JobBoard v33 is Current. JobBoard v32 and v31 are Older and still live.'), 'deployed contracts note drifted');
+assert(page.includes('JobBoard v3.5 is the current build for new jobs. JobBoard v3.3 is retired for new jobs and still live for open jobs. The primary metrics below still follow JobBoard v32, an older build that is still live on Base Sepolia while its open jobs finish. JobBoard v31 stays in the older rows.'), 'intro copy drifted');
+assert(page.includes('JobBoard v3.5 is current for new jobs. JobBoard v33 is retired for new jobs. JobBoard v32 and v31 are Older and still live.'), 'deployed contracts note drifted');
 assert(page.includes('JobPosted on JobBoard v32 (older, still live)'), 'activity note still calls v32 current');
 assert(!page.includes('the current JobBoard v32'), 'activity note still says the current JobBoard v32');
 assert(!page.includes('both are live'), 'page still says both boards are live');
@@ -997,12 +999,11 @@ assert(cardAt('OnChain jobs in covered window').sub.includes('JobBoard v33 posts
 assert(rpc.counts.eth_getBlockByNumber === 1, 'v33 JobPosted fetched day timestamps ' + rpc.counts.eth_getBlockByNumber);
 assert(usage.spent <= REQUEST_BUDGET, 'v33 refresh spent ' + usage.spent);
 assert(usage.sections.onchain.spent <= SECTION_RESERVES.onchain, 'onchain reserve overrun ' + usage.sections.onchain.spent);
-assert(contractLabel(cfg.addresses.JB33) === 'JobBoard v33', contractLabel(cfg.addresses.JB33));
-assert(!contractLabel(cfg.addresses.JB33).includes('(older)'), contractLabel(cfg.addresses.JB33));
+assert(contractLabel(cfg.addresses.JB33) === 'JobBoard v33 (older)', contractLabel(cfg.addresses.JB33));
 assert(contractLabel(cfg.addresses.JB) === 'JobBoard v32 (older)', contractLabel(cfg.addresses.JB));
-let v33Rows = tableRows('#recent').filter((row) => row[2] === 'JobBoard v33');
+let v33Rows = tableRows('#recent').filter((row) => row[2] === 'JobBoard v33 (older)');
 assert(v33Rows.length === 1 && v33Rows[0][3] === 'JobPosted', JSON.stringify(tableRows('#recent')));
-assert(!collectText(document.querySelector('#recent')).includes('JobBoard v33 (older)'), 'v33 was marked older');
+assert(collectText(document.querySelector('#recent')).includes('JobBoard v33 (older)'), 'v33 was not marked older');
 const v33Next = cardAt('Next job id', '#metrics-v33');
 assert(v33Next.value === String(currentIdCap() + 1n), v33Next.value);
 assert(v33Next.value !== 'Unavailable' && v33Next.value !== '0', v33Next.value);
@@ -1019,7 +1020,7 @@ rpc.flags.extraLogs = [
 await fullWindowRefresh();
 assert(cardAt('OnChain jobs in covered window').value === '1', 'older directory status dropped the v32 JobPosted count ' + cardAt('OnChain jobs in covered window').value + ' ' + cardAt('OnChain jobs in covered window').sub);
 assert(rpc.counts.eth_getBlockByNumber === 2, 'v33 log added a timestamp read ' + rpc.counts.eth_getBlockByNumber);
-v33Rows = tableRows('#recent').filter((row) => row[2] === 'JobBoard v33');
+v33Rows = tableRows('#recent').filter((row) => row[2] === 'JobBoard v33 (older)');
 assert(v33Rows.length === 1 && v33Rows[0][3] === 'JobPosted', JSON.stringify(v33Rows));
 const v32Rows = tableRows('#recent').filter((row) => row[2] === 'JobBoard v32 (older)');
 assert(v32Rows.some((row) => row[3] === 'JobPosted'), 'v32 activity was not decoded from the JB key ' + JSON.stringify(v32Rows));

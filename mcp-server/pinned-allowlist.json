@@ -1,0 +1,42 @@
+{
+  "_comment": "Pinned allowlist for the prepare-only OnChain MCP server. Public addresses only, no keys, no RPC URLs. Local entries are loaded at runtime from the local deployment file.",
+  "allowedChainIds": [
+    31337,
+    84532
+  ],
+  "chains": {
+    "84532": {
+      "name": "Base Sepolia (testnet)",
+      "templates": {
+        "escrow": {
+          "version": "escrow-v3.2.2",
+          "address": "0xbF0C9231C320408E6476D9E8829905913b546E39"
+        },
+        "milestone": {
+          "version": "milestone-v2.3",
+          "address": "0x2aF9Fef5c56F0d93B2C007174b7716B4BE8F575e"
+        },
+        "split": {
+          "version": "split-v32",
+          "address": "0xEaF0C661B8179b744B0eD19682e7f0B388Ad690E"
+        },
+        "jobboard": {
+          "version": "jobboard-v3.5",
+          "address": "0xF329854b2002022202BF9D8ca7C26b362791Ab7A",
+          "escrow": "0x71B8DA9c866940D6bA0c487b11f6a1c74CcF5892"
+        }
+      },
+      "paymentCurrencies": {
+        "mockUSDC": "0xb16660860D6fB4a871722aFd2CC52E461A77eC65"
+      },
+      "_jobboardEscrowSource": "JobBoard v3.5 escrow on Base Sepolia, from the public deploy record for JobBoard v3.5."
+    }
+  },
+  "retired": {
+    "84532": {
+      "0xc0B80E7b30D50f6C84b07F985B25bcB970482724": "JobBoard v3.5.1 (leave unused)",
+      "0xE6422f9Ca7F21aF57d7A25B1BB239E3bfd631DC6": "JobBoard v3.4 (existing jobs only)",
+      "0x28Eb3B4684931cA32e3E6cBf7F4664B661d564A7": "JobBoard v3.3 (existing jobs only)"
+    }
+  }
+}
