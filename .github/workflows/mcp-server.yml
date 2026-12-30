@@ -39,7 +39,7 @@ jobs:
         run: python mcp-server/scripts/secret_scan.py
       - name: Offline and Base Sepolia unit tests
         working-directory: mcp-server
-        run: python -m pytest -q -p no:cacheprovider tests/test_onboarding_kit_base_sepolia.py tests/test_prepare_only.py::test_no_signing_code_in_package_sources tests/test_prepare_only.py::test_no_key_loading_module_left tests/test_prepare_only.py::test_mcp_lists_exactly_the_planned_tools
+        run: python -m pytest -q -p no:cacheprovider tests/test_onboarding_kit_base_sepolia.py tests/test_review_fixes.py tests/test_prepare_only.py::test_no_signing_code_in_package_sources tests/test_prepare_only.py::test_no_key_loading_module_left tests/test_prepare_only.py::test_mcp_lists_exactly_the_planned_tools
       - name: Live Base Sepolia HTTP smoke
         working-directory: mcp-server
         env:

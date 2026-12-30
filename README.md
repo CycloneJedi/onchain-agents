@@ -17,7 +17,7 @@ Templates on the test network. Each has a plain-language page and a contract add
 - Pay-per-use meter (ppu-v20)
 - Streaming payments (stream-v20)
 - Revenue split (split-v32)
-- Job board (jobboard-v33)
+- Job board (jobboard-v35)
 - Service escrow (escrow-v322)
 - Milestone escrow (milestone-v23)
 - Pass-or-fail bounties (bounty-v24, bounty-v26)

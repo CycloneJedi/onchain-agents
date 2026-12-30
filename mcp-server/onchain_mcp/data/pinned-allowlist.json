@@ -29,7 +29,7 @@
       "paymentCurrencies": {
         "mockUSDC": "0xb16660860D6fB4a871722aFd2CC52E461A77eC65"
       },
-      "_jobboardEscrowSource": "JobBoard v3.5 escrow on Base Sepolia, from local records: main-wt DEPLOYMENTS.md (lines for JobBoard v3.5) and deploy/base-sepolia/jobboard-v35-84532.manifest.json (JOBBOARD_V35.escrow and JOBBOARD_V35_ESCROW.address). Not read from the network."
+      "_jobboardEscrowSource": "JobBoard v3.5 escrow on Base Sepolia, from the public deploy record for JobBoard v3.5."
     }
   },
   "retired": {

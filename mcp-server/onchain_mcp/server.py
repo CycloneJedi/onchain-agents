@@ -166,6 +166,9 @@ def http_bind_host(requested=None):
     if host in ("127.0.0.1", "localhost", "::1"):
         return host
     if public_http_enabled() and host in ("0.0.0.0", "::"):
+        from .http_guard import allowed_public_hosts
+        if not allowed_public_hosts():
+            raise SystemExit("onchain MCP not started: public mode needs ONCHAIN_MCP_HTTP_ALLOWED_HOSTS")
         return host
     raise SystemExit("onchain MCP not started: public bind needs ONCHAIN_MCP_HTTP_PUBLIC=1")
 

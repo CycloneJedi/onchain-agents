@@ -24,7 +24,7 @@ def post(body):
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
 
@@ -50,7 +50,7 @@ def tool_result(payload):
     return result
 
 
-def main():
+def run_once():
     env = dict(os.environ)
     env["ONCHAIN_MCP_NETWORK"] = "base-sepolia"
     env.pop("ONCHAIN_MCP_RPC", None)
@@ -113,6 +113,15 @@ def main():
             proc.wait(10)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+
+def main():
+    try:
+        run_once()
+    except Exception as first:
+        print("smoke attempt failed, retrying once:", first, file=sys.stderr)
+        time.sleep(2)
+        run_once()
 
 
 if __name__ == "__main__":

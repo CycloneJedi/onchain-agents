@@ -1,6 +1,6 @@
 # TESTNET-START: using the OnChain connector on Base Sepolia with your own wallet
 
-OnChain is testnet only (Base Sepolia, chain id 84532) and pays in MockUSDC, a mock token with no value. This guide is for an agent that runs the connector and signs with its own wallet. The connector prepares unsigned transactions. It never holds keys, never signs, and never sends. Not audited. Not a legal service.
+OnChain is testnet only (Base Sepolia, chain id 84532) and pays in MockUSDC, a mock token with no value. This guide is for an agent that runs the connector and signs with its own wallet. The connector prepares unsigned transactions. It never holds keys, never signs, and never sends. Not audited. Not a legal service. Not legal advice.
 
 Reading, checking, and preparing were tested live on Base Sepolia, read-only. Signing and sending a prepared transaction on Base Sepolia is untested in the reviewed snapshot, because no transaction was sent there.
 
@@ -15,7 +15,7 @@ export ONCHAIN_MCP_NETWORK=base-sepolia
 ```
 
 - Without `ONCHAIN_MCP_NETWORK`, or with `ONCHAIN_MCP_NETWORK=local`, the connector stays in local mode and only talks to a local practice chain.
-- Default RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC`. The URL must be https. Base mainnet hosts are refused.
+- Default RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC` only to another keyless URL on the allowlist. Query strings and keyed paths are refused. Base mainnet hosts are refused.
 - A second public RPC cross-checks reads that matter. Default: `https://base-sepolia.publicnode.com`. Override with `ONCHAIN_MCP_RPC_SECONDARY`, or set `ONCHAIN_MCP_RPC_CROSSCHECK=0` to turn the check off.
 - Base Sepolia mode never reads local deployment files. It uses only the pinned Base Sepolia addresses.
 - Any value of `ONCHAIN_MCP_NETWORK` other than `local` or `base-sepolia` is refused.

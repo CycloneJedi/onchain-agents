@@ -11,7 +11,7 @@ from web3 import Web3
 
 from .chain import Allowlist, ChainError, ReadOnlyRpc, Refused, RpcRevert, default_chain_id, load_abi
 
-NOTICE = "Testnet or local test chain only. Not audited. Not a legal service. This server never signs or sends; your own wallet signs."
+NOTICE = "Testnet or local test chain only. Not audited. Not a legal service. Not legal advice. This server never signs or sends; your own wallet signs."
 ZERO = "0x" + "0" * 40
 TEMPLATES = ("escrow", "milestone", "split", "jobboard")
 MAX_APPROVAL = 2**128 - 1
@@ -138,7 +138,7 @@ SIMULATE_ALLOWED = {
                                                  "invalidateCancelConsents"},
     "split": _user_functions("split") | {"propose", "acceptWithSignature", "mutualSettle", "arbiterAccept",
                                          "bumpSigNonce"},
-    "jobboard": _user_functions("jobboard") | {"postJob", "postQualifiedJob"},
+    "jobboard": _user_functions("jobboard") | {"postJob", "postQualifiedJob", "fundBid"},
     "jobboard_escrow": _user_functions("jobboard_escrow") | {"requestMutualCancel", "revokeMutualCancel",
                                                             "resolveDispute"},
     "erc20": {"approve"},
@@ -241,6 +241,9 @@ def guard(fn):
             if size > MAX_INPUT_BYTES:
                 raise Refused(f"input is larger than {MAX_INPUT_BYTES} bytes")
             _check_size([a, kw])
+            from .chain import begin_tool_budget
+            begin_tool_budget()
+            self._erc1271_cache = {}
             return fn(self, *a, **kw)
         except Refused as e:
             return _no(name, str(e))
@@ -382,6 +385,10 @@ class Tools:
                "terms_fields": TERMS_FIELDS[template], "actions": acts,
                "limits": ["only hashes of off-chain documents go on-chain", "no personal information on-chain",
                           "payment currency is the pinned test currency (6 decimals)", "not audited"]}
+        if template in ("escrow", "milestone"):
+            out["limits"].append("the owner can pause new proposals and change the allowed payment assets")
+        if template == "split":
+            out["limits"].append('the split-v32 contract reports VERSION "split-v3.2" on-chain')
         if template == "jobboard":
             out["escrow_actions"] = {k: {"function": v[0], "args": v[1], "meaning": v[2]} for k, v in ACTIONS["jobboard_escrow"].items()}
             if t.get("escrow"):
@@ -1095,7 +1102,7 @@ class Tools:
             nxt = NEXT_STEPS.get((template, name), "No standard next step is listed for this state.")
             title = INFO[template]["title"]
         text = (f"{title} {deal_id} on chain {st['chain_id']} is {name}. {nxt} "
-                "Amounts are in base units of the test currency (6 decimals). Testnet or local chain only, not audited, not a legal service.")
+                "Amounts are in base units of the test currency (6 decimals). Testnet or local chain only, not audited, not a legal service. Not legal advice.")
         if template == "jobboard" and st.get("paused") is True:
             text += " Warning: " + PAUSED_WARNING
         return _ok("explain_deal", explanation=text, status=st)
@@ -1707,10 +1714,17 @@ def _wrong_order(self, ctx, sigs, flags):
     n = len(sigs)
     if n < 2:
         return None
-    valid = [[_sig_valid_for(self, ctx, sigs[i], j, flags) for j in range(n)] for i in range(n)]
-    # every signature must be valid for at least one expected signer
-    if not all(any(row) for row in valid):
-        return None
+    valid = []
+    for i in range(n):
+        row = []
+        any_ok = False
+        for j in range(n):
+            ok = _sig_valid_for(self, ctx, sigs[i], j, flags)
+            row.append(ok)
+            any_ok = any_ok or ok
+        if not any_ok:
+            return None
+        valid.append(row)
     # a one-to-one assignment of signatures to expected signers must exist
     assign = [-1] * n
 
@@ -1756,21 +1770,33 @@ def _eoa_sig_problem(s):
 def _erc1271_valid(self, signer, digest_hex, signature_hex):
     """Read-only ERC-1271 check: eth_call isValidSignature(bytes32,bytes) on the signer contract.
     Valid only if the call succeeds and returns exactly the 32-byte word of the magic value 0x1626ba7e."""
+    cache = getattr(self, "_erc1271_cache", None)
+    if cache is None:
+        cache = {}
+        self._erc1271_cache = cache
+    key = (signer.lower(), digest_hex.lower(), signature_hex.lower())
+    if key in cache:
+        return cache[key]
     from eth_abi import encode as abi_encode
     data = "0x1626ba7e" + abi_encode(["bytes32", "bytes"], [bytes.fromhex(digest_hex[2:]),
                                                           bytes.fromhex(signature_hex[2:])]).hex()
     try:
         res = self.rpc.request("eth_call", [{"to": signer, "data": data}, "latest"])
     except RpcRevert:
-        return False, "the signer's isValidSignature call reverted"
+        cache[key] = (False, "the signer's isValidSignature call reverted")
+        return cache[key]
     except ChainError:
-        return False, "the signer's isValidSignature call failed"
+        cache[key] = (False, "the signer's isValidSignature call failed")
+        return cache[key]
     if not isinstance(res, str) or len(res) != 66:
-        return False, "the signer's isValidSignature did not return a 32-byte value"
+        cache[key] = (False, "the signer's isValidSignature did not return a 32-byte value")
+        return cache[key]
     word = res[2:].lower()
     if word[:8] != ERC1271_MAGIC or word[8:] != "0" * 56:
-        return False, "the signer's isValidSignature did not return the ERC-1271 magic value"
-    return True, None
+        cache[key] = (False, "the signer's isValidSignature did not return the ERC-1271 magic value")
+        return cache[key]
+    cache[key] = (True, None)
+    return cache[key]
 
 
 def _check_signature(self, template, kind, deal_id, signatures, params=None, typed_data=None, from_address=None,

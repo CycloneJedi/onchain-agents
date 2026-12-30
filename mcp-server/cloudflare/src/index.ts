@@ -12,6 +12,7 @@ export class OnchainMcp extends DurableObject<Env> {
     if (!container) {
       return new Response("container binding missing", { status: 500 });
     }
+    const originalHost = new URL(request.url).host;
     if (!container.running) {
       container.start({
         enableInternet: true,
@@ -19,6 +20,7 @@ export class OnchainMcp extends DurableObject<Env> {
           ONCHAIN_MCP_NETWORK: "base-sepolia",
           ONCHAIN_MCP_HTTP_PUBLIC: "1",
           ONCHAIN_MCP_HTTP_HOST: "0.0.0.0",
+          ONCHAIN_MCP_HTTP_ALLOWED_HOSTS: originalHost + ",container",
           PORT: String(PORT),
         },
       });
@@ -35,7 +37,11 @@ export class OnchainMcp extends DurableObject<Env> {
     const url = new URL(request.url);
     url.protocol = "http:";
     url.host = "container";
-    return port.fetch(new Request(url, request));
+    const headers = new Headers(request.headers);
+    headers.set("x-onchain-original-host", originalHost);
+    const connecting = request.headers.get("cf-connecting-ip");
+    if (connecting) headers.set("cf-connecting-ip", connecting);
+    return port.fetch(new Request(url, { method: request.method, headers, body: request.body }));
   }
 }
 

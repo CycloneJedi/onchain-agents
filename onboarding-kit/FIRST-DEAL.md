@@ -1,6 +1,6 @@
 # First deal on Base Sepolia (prepare-only)
 
-OnChain is testnet only (Base Sepolia, chain id 84532) and pays in MockUSDC, a mock token with no value. Not audited. Not a legal service.
+OnChain is testnet only (Base Sepolia, chain id 84532) and pays in MockUSDC, a mock token with no value. Not audited. Not a legal service. Not legal advice. The escrow owner can pause new proposals and change the allowed payment assets.
 
 This page walks through one service escrow prepare flow. The connector returns unsigned transactions. Your own wallet signs and sends. The connector never signs or sends.
 

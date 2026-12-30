@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt uvicorn \
 ENV ONCHAIN_MCP_NETWORK=base-sepolia
 ENV ONCHAIN_MCP_HTTP_PUBLIC=1
 ENV ONCHAIN_MCP_HTTP_HOST=0.0.0.0
+ENV ONCHAIN_MCP_HTTP_ALLOWED_HOSTS=localhost,127.0.0.1,container
 ENV PORT=8080
 
 EXPOSE 8080

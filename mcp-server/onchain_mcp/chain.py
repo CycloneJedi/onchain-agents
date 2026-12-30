@@ -9,6 +9,7 @@ Local mode stays the default. In Base Sepolia mode the server reads a public
 https endpoint (default https://sepolia.base.org, configurable by env), only if
 the node reports chain id 84532. Base mainnet stays blocked.
 """
+import contextvars
 import json
 import math
 import os
@@ -40,15 +41,21 @@ MODE_LOCAL = "local"
 MODE_BASE_SEPOLIA = "base-sepolia"
 BASE_SEPOLIA_CHAIN_ID = 84532
 BASE_MAINNET_CHAIN_ID = 8453
-# Default public, keyless Base Sepolia RPC. Override with ONCHAIN_MCP_BASE_SEPOLIA_RPC or ONCHAIN_MCP_RPC.
+# Exact allowlist of public, keyless Base Sepolia RPC endpoints. Override only with another URL on this list.
 DEFAULT_BASE_SEPOLIA_RPC = "https://sepolia.base.org"
-# Optional second public RPC used to cross-check reads that matter. Empty disables the check.
 DEFAULT_BASE_SEPOLIA_RPC_SECONDARY = "https://base-sepolia.publicnode.com"
+BASE_SEPOLIA_RPC_ALLOWLIST = (
+    "https://sepolia.base.org",
+    "https://base-sepolia.publicnode.com",
+)
 BLOCKED_RPC_HOST_MARKERS = ("mainnet.base.org", "mainnet.")
 REMOTE_TIMEOUT_SECONDS = 10          # per request, connect and read
 REMOTE_MAX_RESPONSE_BYTES = 1024 * 1024   # a larger reply is refused
-REMOTE_RATE_PER_MINUTE = 120         # client-side limit on requests this server sends to the remote endpoint
+REMOTE_RATE_PER_MINUTE = 120         # per-client limit on requests this server sends to the remote endpoint
 REMOTE_RATE_BURST = 30
+MAX_UPSTREAM_CALLS_PER_TOOL = 80      # includes the second-RPC cross-check
+CLIENT_KEY = contextvars.ContextVar("onchain_mcp_client", default="process")
+TOOL_BUDGET = contextvars.ContextVar("onchain_mcp_tool_budget", default=None)
 # The public endpoint refuses the default Python user agent (HTTP 403), so remote reads send this plain name.
 REMOTE_USER_AGENT = "onchain-mcp/0.2 (read-only)"
 CROSSCHECK_METHODS = frozenset({
@@ -114,25 +121,42 @@ def configured_base_sepolia_rpc_secondary():
 
 
 def _check_base_sepolia_rpc_url(url):
-    """Base Sepolia mode: https only. Mainnet hosts are refused. Never echoes the URL."""
+    """Base Sepolia mode: exact match with a keyless allowlisted https endpoint. Never echoes the URL."""
     try:
         u = urllib.parse.urlparse(url)
         port = u.port
     except ValueError:
-        raise Refused("RPC endpoint refused: Base Sepolia mode needs an https endpoint") from None
-    if u.scheme != "https" or u.username is not None or u.password is not None or u.fragment:
-        raise Refused("RPC endpoint refused: Base Sepolia mode needs an https endpoint with no credentials or fragment")
-    if port not in (None, 443):
-        raise Refused("RPC endpoint refused: Base Sepolia mode uses https on port 443")
+        raise Refused("RPC endpoint refused: Base Sepolia mode only uses a pinned public https endpoint") from None
+    if (u.scheme != "https" or u.username is not None or u.password is not None or port not in (None, 443)
+            or u.query or u.fragment or u.params):
+        raise Refused("RPC endpoint refused: Base Sepolia mode only uses a pinned public https endpoint, with no key, "
+                      "port, query or fragment")
     host = (u.hostname or "").lower()
+    path = u.path or ""
+    if path not in ("", "/"):
+        raise Refused("RPC endpoint refused: Base Sepolia mode only uses a pinned public https endpoint from its short list")
     if not host or host in LOOPBACK_HOSTS:
         raise Refused("RPC endpoint refused: Base Sepolia mode does not use a loopback endpoint")
     if any(marker in host for marker in BLOCKED_RPC_HOST_MARKERS) or host == "mainnet.base.org":
         raise Refused("RPC endpoint refused: Base mainnet stays blocked")
-    path = u.path or ""
-    if path == "/":
-        path = ""
-    return "https://" + host + path + (("?" + u.query) if u.query else "")
+    for pinned in BASE_SEPOLIA_RPC_ALLOWLIST:
+        p = urllib.parse.urlparse(pinned)
+        if host == p.hostname:
+            return pinned
+    raise Refused("RPC endpoint refused: Base Sepolia mode only uses a pinned public https endpoint from its short list")
+
+
+def begin_tool_budget(limit=MAX_UPSTREAM_CALLS_PER_TOOL):
+    TOOL_BUDGET.set([limit])
+
+
+def _charge_tool_budget():
+    budget = TOOL_BUDGET.get()
+    if budget is None:
+        return
+    if budget[0] <= 0:
+        raise Refused("upstream call limit reached for this tool call")
+    budget[0] -= 1
 
 
 class _RateLimiter:
@@ -182,7 +206,8 @@ class _DeadlineReader:
 class ReadOnlyRpc:
     def __init__(self, url=None, timeout=20):
         self.mode = network_mode()
-        self._limiter = None
+        self._limiters = {}
+        self._limiter_lock = threading.Lock()
         self._verified = False
         self._url2 = None
         if self.mode == MODE_BASE_SEPOLIA:
@@ -193,7 +218,6 @@ class ReadOnlyRpc:
                 if self._url2.rstrip("/") == self._url.rstrip("/"):
                     self._url2 = None
             self.timeout = min(timeout, REMOTE_TIMEOUT_SECONDS)
-            self._limiter = _RateLimiter()
         else:
             self._url = _check_rpc_url(url or os.environ.get("ONCHAIN_MCP_RPC") or DEFAULT_RPC)
             self.timeout = timeout
@@ -225,8 +249,18 @@ class ReadOnlyRpc:
             raise ChainError("cannot reach the local chain") from None
         return out
 
+    def _client_limiter(self):
+        key = CLIENT_KEY.get() or "process"
+        with self._limiter_lock:
+            lim = self._limiters.get(key)
+            if lim is None:
+                lim = _RateLimiter()
+                self._limiters[key] = lim
+            return lim
+
     def _post_remote(self, req):
-        if not self._limiter.take():
+        _charge_tool_budget()
+        if not self._client_limiter().take():
             raise Refused("rate limit: too many reads sent to the Base Sepolia endpoint; try again shortly")
         deadline = time.monotonic() + self.timeout
         resp = None

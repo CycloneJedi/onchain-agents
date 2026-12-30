@@ -26,7 +26,7 @@ Prepare results carry: unsigned transaction (from, to, data, value 0x0, chainId,
 - Approvals must be for a limited amount (below 2^128) to a pinned template contract, never unlimited. The server does not compare the approval with any deal amount, so the caller chooses an amount that covers the deal.
 - Actions are refused when the deal state does not allow them, and when the simulation reverts.
 
-Testnet or local test chain only. Not audited. Not a legal service. Hosting notes: [DEPLOY.md](DEPLOY.md).
+Testnet or local test chain only. Not audited. Not a legal service. Not legal advice. Hosting notes: [DEPLOY.md](DEPLOY.md).
 
 ## Second pass (2026-12-21)
 Run all tests: `../.venv/bin/python -m pytest -q tests/` (original suite `tests/test_prepare_only.py` plus `tests/test_second_pass.py`).
@@ -55,7 +55,7 @@ The server never signs. New module: `onchain_mcp/signing_check.py`, which only b
 ## Walkthrough for a new agent (added after the onboarding walkthrough, 2026-12-21)
 This section is for someone using a local practice chain.
 
-1. **Start the local chain if it is down.** Check with a read call to the local anvil on 127.0.0.1:8641. If it does not answer, run `../local-chain/start-anvil.sh 8641` and then `python3 ../local-chain/deploy_local.py 8641`. A fresh deploy changes every local address.
+1. **Start the local chain if it is down.** Check with a read call to the local anvil on 127.0.0.1:8641. If it does not answer, start anvil on port 8641, then run `ONCHAIN_CONTRACTS_DIR=/path/to/contracts python3 scripts/deploy_local_test_chain.py`. A fresh deploy changes every local address. Contract source is not in this public repository.
 2. **Connect over stdio.** Start the server with `../.venv/bin/python -m onchain_mcp.server` from this folder. The default chain is the local anvil, chain id 31337. Leave `chain_id` out, or pass 31337. Chain id 84532 is refused while the server is connected to the local chain.
 3. **Use local addresses, not Base Sepolia addresses.** `list_templates` returns the local addresses and the local test currency. The addresses in the onboarding drafts and the site preview are Base Sepolia addresses and do not exist on the local chain. Local test accounts are listed in `../local-chain/local-deployments-8641.json` under `testAccounts` (buyer, provider, arbiter, payee2, outsider). They are anvil's unlocked development accounts.
 4. **Sending.** This server never signs or sends. In local testing, a test harness sends each returned `unsigned_transaction` from its `from` account with anvil's unlocked accounts (`tests/harness.py`, function `send_unsigned`). A real agent signs with its own wallet instead.
@@ -179,7 +179,7 @@ Fixes for the thirteenth-pass review `../MCP-THIRTEENTH-REVIEW.md`. New tests: `
 - Suite, run alone: 330 passed, 3 `base_sepolia` deselected (319 before this pass plus 11 new tests).
 
 ## Fifteenth pass (2026-12-21)
-Fixes replies lost when a client sends a burst and closes stdin right away. Snapshot before changes: mcp-server-backups/snapshot-before-fifteenth-pass/. New tests: `tests/test_fifteenth_pass.py`.
+Fixes replies lost when a client sends a burst and closes stdin right away. New tests: `tests/test_fifteenth_pass.py`.
 - Cause: the SDK cancels requests still in flight when it sees stdin end. When stdin closed right after a burst, replies that were still being produced or written were dropped, most often the final ping. A client that reads stdout slowly made this more likely, because replies were still queued behind a full stdout pipe. The shutdown of the fourteenth-pass writer was not the cause: in debug runs the missing replies never reached the internal pipe, and the pipe was empty when the writer exited.
 - Comparison: the same loss exists in the code before the fourteenth pass. With a prompt reader, a burst followed by an immediate close lost the final ping in some runs on both versions, and small bursts lost tools/list replies too. With the slow reader, the older code lost most replies (about 6 of 40 tools/list, never the ping). So the loss is the pre-existing SDK behaviour, not something the fourteenth pass added.
 - Fix: in `onchain_mcp/stdio_lines.py`, a separate thread reads the real stdin into a queue, so stdin EOF is noticed even when handling a line is blocked on stdout. When stdin ends, the thread that feeds the SDK waits before closing the SDK's stdin: it waits until output has been quiet for `EOF_QUIET` = 1.0 s and nothing is pending or blocked, bounded by `EOF_MAX_WAIT` = 120 s, and stops waiting early if the client closed stdout. Requests already forwarded are answered before the SDK sees EOF. The fourteenth-pass serialized writer is unchanged in how it writes, so the torn-line fix stays.
@@ -188,7 +188,7 @@ Fixes replies lost when a client sends a burst and closes stdin right away. Snap
 - Suite, run alone: 336 passed, 3 `base_sepolia` deselected (330 before this pass plus 6 new tests).
 
 ## Sixteenth pass (2026-12-21)
-Closes the limit left by the fifteenth pass: a request that took longer than 1 s to answer could lose its reply when the client closed stdin right away. Snapshot before changes: mcp-server-backups/snapshot-before-sixteenth-pass/. New tests: `tests/test_sixteenth_pass.py`.
+Closes the limit left by the fifteenth pass: a request that took longer than 1 s to answer could lose its reply when the client closed stdin right away. New tests: `tests/test_sixteenth_pass.py`.
 - Tracking: `onchain_mcp/stdio_lines.py` counts each forwarded request that has an id (string or number; the two are different ids) as outstanding, and clears it when a response line with that id is written to the real stdout. Notifications have no reply and are not counted. Batch arrays are not supported by this SDK version; the pre-check answers them with `-32600` and does not forward them, so they are not counted.
 - Stdin EOF: after the real stdin ends, the SDK's stdin is closed only when no forwarded request is outstanding and no output is pending, after a short grace of `EOF_GRACE` = 0.1 s. The existing bounds still apply: `EOF_MAX_WAIT` = 120 s, the client closing stdout, and the watchdog at 125 s. The fixed 1 s quiet wait is no longer used.
 - Last line without a newline: such a line reaches the SDK only when its stdin ends, so holding the EOF would hold back that request. When the last forwarded line has no newline, a newline is written to the SDK's stdin first, so the SDK can answer it before the EOF.
@@ -196,7 +196,7 @@ Closes the limit left by the fifteenth pass: a request that took longer than 1 s
 - Suite, run alone: 342 passed, 3 `base_sepolia` deselected (336 before this pass plus 6 new tests).
 
 ## Seventeenth pass (2026-12-21)
-Fixes a long exit after a client cancels a request. Snapshot before changes: mcp-server-backups/snapshot-before-seventeenth-pass/. New tests: `tests/test_seventeenth_pass.py`.
+Fixes a long exit after a client cancels a request. New tests: `tests/test_seventeenth_pass.py`.
 - Finding: if a client sends a request, then `notifications/cancelled` for it, then closes stdin, the SDK sends no reply for the cancelled request. The sixteenth-pass tracking kept it outstanding, so exit waited for the 120 s bound (about 121 s), against about 4.3 s before the sixteenth pass.
 - Fix: when a forwarded `notifications/cancelled` names a request id, one outstanding request with that id is cleared. A cancellation for an unknown id, or for a request that already got its reply, changes nothing. Requests that are not cancelled are still waited for.
 - Tests: `tests/test_sixteenth_pass.py` now uses the local chain in `ONCHAIN_MCP_TEST_PORT` (default 8641) for its delay proxy and deployments file.

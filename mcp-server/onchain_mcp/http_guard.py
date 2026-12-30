@@ -2,9 +2,10 @@
 
 Local mode binds 127.0.0.1. Hosted mode can bind a public interface when
 ONCHAIN_MCP_HTTP_PUBLIC=1, with an allowlist of Host names.
-The client id is only a label for rate limiting. It is not authentication.
+Rate limiting uses the edge-set client IP, not a client-supplied id.
 TLS is terminated by the host (for example Cloudflare), not by this process.
 """
+import ipaddress
 import json
 import math
 import os
@@ -87,7 +88,7 @@ class HttpGuard:
         if public_http_enabled():
             allowed = allowed_public_hosts()
             if not allowed:
-                return True
+                return False
             bare = hostname[1:-1] if hostname.startswith("[") and hostname.endswith("]") else hostname
             return bare in allowed or h in allowed
         return False
@@ -100,15 +101,23 @@ class HttpGuard:
         return False
 
     @staticmethod
-    def _client_key(scope, headers):
-        cid = headers.get(b"x-client-id")
-        if cid is not None:
-            try:
-                c = cid.decode("ascii")
-            except UnicodeDecodeError:
-                c = ""
-            if CLIENT_ID.fullmatch(c):
-                return "id:" + c
+    def _valid_ip(value):
+        try:
+            return str(ipaddress.ip_address(value.strip()))
+        except ValueError:
+            return None
+
+    @classmethod
+    def _client_key(cls, scope, headers):
+        if public_http_enabled():
+            raw = headers.get(b"cf-connecting-ip")
+            if raw:
+                try:
+                    ip = cls._valid_ip(raw.decode("ascii"))
+                except UnicodeDecodeError:
+                    ip = None
+                if ip:
+                    return "ip:" + ip
         peer = scope.get("client")
         return "ip:" + (peer[0] if peer else "unknown")
 
@@ -122,42 +131,56 @@ class HttpGuard:
         for k, v in scope.get("headers", []):
             headers.setdefault(k.lower(), v)
         host = headers.get(b"host", b"").decode("latin-1")
-        if not self._host_ok(host):
-            return await self._reply(send, 421, "host refused: this server only answers on 127.0.0.1 or localhost")
+        forwarded = headers.get(b"x-onchain-original-host", b"").decode("latin-1")
+        host_ok = self._host_ok(host) or (host.lower().split(":")[0] == "container" and self._host_ok(forwarded))
+        if not host_ok:
+            return await self._reply(send, 421, "host refused: this server only answers on an allowed host")
         if b"origin" in headers and not self._origin_ok(headers[b"origin"].decode("latin-1")):
             return await self._reply(send, 403, "origin refused")
-        ok, retry = self.limiter.allow(self._client_key(scope, headers))
+        client_key = self._client_key(scope, headers)
+        ok, retry = self.limiter.allow(client_key)
         if not ok:
             return await self._reply(send, 429, "rate limit exceeded; retry later",
                                      [(b"retry-after", str(retry).encode())])
+        from .chain import CLIENT_KEY
+        token = CLIENT_KEY.set(client_key)
         method = scope.get("method", "GET").upper()
         path = scope.get("path") or ""
+        if method == "GET" and path in ("/mcp", "/mcp/"):
+            CLIENT_KEY.reset(token)
+            return await self._reply(send, 405, "method not allowed", [(b"allow", b"POST")])
         if method == "GET" and path in ("/health", "/healthz"):
             body = json.dumps({"ok": True, "service": "onchain-mcp", "signs": False, "sends": False}).encode()
             await send({"type": "http.response.start", "status": 200, "headers": [
                 (b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
             await send({"type": "http.response.body", "body": body})
+            CLIENT_KEY.reset(token)
             return
         if method == "POST":
             ctype = headers.get(b"content-type", b"").decode("latin-1").split(";")[0].strip().lower()
             if ctype != "application/json":
+                CLIENT_KEY.reset(token)
                 return await self._reply(send, 415, "content-type must be application/json")
         cl = headers.get(b"content-length")
         if cl is not None:
             try:
                 if int(cl) > self.max_body:
+                    CLIENT_KEY.reset(token)
                     return await self._reply(send, 413, f"request body larger than {self.max_body} bytes")
             except ValueError:
+                CLIENT_KEY.reset(token)
                 return await self._reply(send, 400, "bad content-length")
         # read the body with a running cap, so chunked bodies are capped too
         chunks, size = [], 0
         while True:
             msg = await receive()
             if msg["type"] == "http.disconnect":
+                CLIENT_KEY.reset(token)
                 return
             chunk = msg.get("body", b"")
             size += len(chunk)
             if size > self.max_body:
+                CLIENT_KEY.reset(token)
                 return await self._reply(send, 413, f"request body larger than {self.max_body} bytes")
             chunks.append(chunk)
             if not msg.get("more_body", False):
@@ -172,4 +195,7 @@ class HttpGuard:
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
-        return await self.app(scope, replay, send)
+        try:
+            return await self.app(scope, replay, send)
+        finally:
+            CLIENT_KEY.reset(token)

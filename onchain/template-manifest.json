@@ -172,7 +172,7 @@
       "posting": "Above 1,000 MUSDC, postJob is refused even with a named arbiter. postQualifiedJob is the only path above that line. With an allow-list it turns allow-list mode on. Without one, a zero minCompletedValue defaults to the budget. Exactly 1,000 MUSDC is allowed with postJob and without an arbiter.",
       "arbiter": "Budgets above 1,000 MUSDC need a named arbiter. Exactly 1,000 is allowed without one. Read ARBITER_THRESHOLD() and OPEN_POST_LIMIT().",
       "fee": "up to the posting's fee ceiling (preset 10 bps), locked when the bid is revealed",
-      "mcp": "Job board v3.3 is readable on Base Sepolia (test network, not audited, not for real funds). Skipping a bid through MCP is local-only for now. Use the contract calls to skip on the test network. Public sends on Base Sepolia still refuse.",
+      "mcp": "Job board v3.5 is the current board for new jobs on Base Sepolia (test network, not audited, not for real funds). The MCP server never signs or sends. v3.5.1, v3.4, and v3.3 are refused as new-job targets.",
       "docs": "/onchain/jobboard.html",
       "abi": [
         "/abi/onchain/jobboard-v33/OnChainJobBoardV33.json",

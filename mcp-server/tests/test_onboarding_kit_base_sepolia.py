@@ -138,7 +138,7 @@ def test_base_sepolia_mode_accepts_exact_pinned_url(bs, node, monkeypatch):
         assert got.lower() == PINNED
 
 
-def test_base_sepolia_mode_accepts_configurable_https_rpc(bs, node, monkeypatch):
+def test_base_sepolia_mode_accepts_allowlisted_secondary_rpc(bs, node, monkeypatch):
     custom = "https://base-sepolia.publicnode.com"
     monkeypatch.setenv("ONCHAIN_MCP_BASE_SEPOLIA_RPC", custom)
     rpc = ReadOnlyRpc()
@@ -150,9 +150,18 @@ def test_base_sepolia_mode_accepts_configurable_https_rpc(bs, node, monkeypatch)
 REMOTE_BAD = [
     "http://sepolia.base.org",                       # not https
     "https://mainnet.base.org",                      # Base mainnet endpoint
+    "https://mainnet.base.org/",
+    "https://base.llamarpc.com",                     # not on the keyless allowlist
+    "https://sepolia-preconf.base.org",
+    "https://base-sepolia.example.invalid",
+    "https://sepolia.base.org.example.invalid",
     "https://user:secret@sepolia.base.org",          # credentials in the URL
+    "https://sepolia.base.org/?apikey=abc",          # key in the query
+    "https://sepolia.base.org/v2/abc123",            # key in the path
     "https://sepolia.base.org:8443",                 # other port
     "https://sepolia.base.org/#x",
+    "https://169.254.169.254/",                      # link-local metadata host
+    "https://10.0.0.1/",                             # internal host
     "http://127.0.0.1:8657",                         # local endpoint in remote mode
     "http://localhost:8641",
     "https://127.0.0.1:8641",
@@ -309,8 +318,9 @@ def test_http_error_without_rpc_error_is_reported(bs, monkeypatch):
 def test_client_side_rate_limit(bs, node):
     rpc = ReadOnlyRpc()
     clock = [1000.0]
-    rpc._limiter.clock = lambda: clock[0]
-    rpc._limiter.last = clock[0]
+    lim = rpc._client_limiter()
+    lim.clock = lambda: clock[0]
+    lim.last = clock[0]
     ok = 0
     for _ in range(C.REMOTE_RATE_BURST + 5):
         try:

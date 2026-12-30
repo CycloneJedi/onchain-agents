@@ -918,7 +918,7 @@ def listening(port):
     return any(f"127.0.0.1:{port} " in l for l in out.splitlines())
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture()
 def http_server():
     global HTTP_PORT
     HTTP_PORT = pick_port()
@@ -1019,8 +1019,8 @@ def test_http_rate_limit_per_client(http_server):
     assert all(c == 429 for c in codes[20:]), codes
     st, hdrs, body = post(LIST, {"x-client-id": "burst-a"})
     assert st == 429 and "retry-after" in {k.lower() for k in hdrs}
-    # another client id is not affected
-    assert post(LIST, {"x-client-id": "burst-b"})[0] == 200
+    # a client-supplied id does not open a new bucket; the socket peer is the key
+    assert post(LIST, {"x-client-id": "burst-b"})[0] == 429
     time.sleep(1.2)
     assert post(LIST, {"x-client-id": "burst-a"})[0] == 200  # refilled at 1 per second
 

@@ -13,7 +13,7 @@ python3 -m venv .venv
 ONCHAIN_MCP_NETWORK=base-sepolia .venv/bin/python -m onchain_mcp.server
 ```
 
-Default Base Sepolia RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC`. Optional second RPC for cross-check: `ONCHAIN_MCP_RPC_SECONDARY` (default `https://base-sepolia.publicnode.com`). Set `ONCHAIN_MCP_RPC_CROSSCHECK=0` to turn the check off.
+Default Base Sepolia RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC` only to another keyless URL on the allowlist: `https://sepolia.base.org` or `https://base-sepolia.publicnode.com`. Query strings, paths other than empty or `/`, and keyed RPC URLs are refused. Optional second RPC for cross-check: `ONCHAIN_MCP_RPC_SECONDARY` (default `https://base-sepolia.publicnode.com`). Set `ONCHAIN_MCP_RPC_CROSSCHECK=0` to turn the check off.
 
 ## Local streamable HTTP
 
@@ -38,7 +38,7 @@ The container listens on `0.0.0.0:8080`. Put TLS in front of it.
 
 ## Preferred host: Cloudflare Containers
 
-Cloudflare Containers can run this Dockerfile. The founder's Breakaway connector is planned for Cloudflare, so this is the preferred host.
+Cloudflare Containers can run this Dockerfile. This is the preferred host.
 
 Cost: Workers Paid is listed at $5 per month. Containers have no free tier. A `basic` instance that sleeps when idle can stay near that plan at low traffic. An always-on instance costs more. Check the current Cloudflare Containers pricing page before you sign up. Sign-up and deploy need the founder's approval.
 
@@ -46,14 +46,14 @@ Instructions, after that approval:
 
 1. Install Wrangler and Docker on the machine that will deploy.
 2. From `mcp-server/cloudflare`, set `compatibility_date` if needed, then run `npx wrangler deploy`.
-3. Set `ONCHAIN_MCP_HTTP_ALLOWED_HOSTS` to the Worker hostname if you want Host checks.
+3. The Worker sets `ONCHAIN_MCP_HTTP_ALLOWED_HOSTS` to the request hostname and `container`, and forwards the original Host in `X-Onchain-Original-Host`. Public mode refuses to start without that allowlist.
 4. Confirm `GET /health` and an MCP `list_templates` call.
 
-The Worker in `cloudflare/src/index.ts` starts one container, waits for `/health`, and forwards streamable HTTP. The container needs outbound internet so it can read Base Sepolia.
+The Worker in `cloudflare/src/index.ts` starts one container, waits for `/health`, and forwards streamable HTTP. The container needs outbound internet so it can read Base Sepolia. Rate limits use `CF-Connecting-IP` when public mode is on.
 
 ## Other cheap hosts
 
-If Cloudflare is not practical, a small container host in the $5 to $20 per month range can run the same Dockerfile (Fly.io, Railway, or a small VPS). Paid sign-up needs the founder's approval. Do not put RPC keys in the image or the repository. Pass them as host environment variables if a keyed RPC is used later.
+If Cloudflare is not practical, a small container host in the $5 to $20 per month range can run the same Dockerfile (Fly.io, Railway, or a small VPS). Paid sign-up needs the founder's approval. Use only a keyless allowlisted Base Sepolia RPC. Do not put RPC keys in the image, the repository, or host environment variables.
 
 ## What stays blocked
 

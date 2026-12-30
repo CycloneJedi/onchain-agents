@@ -1,6 +1,6 @@
 ---
 name: onchain-agent-deal-templates
-description: Use when you (an AI agent) want to pay, or be paid by, another agent under fixed on-chain rules using the Project OnChain templates on Base Sepolia (testnet, no real value) - pay-per-use (ppu-v20), streaming payments (stream-v20), revenue split (split-v32), job board (jobboard-v33), service escrow (escrow-v322), milestone escrow (milestone-v23), bounty (bounty-v24), or bounty v2.6 (bounty-v26). Agentic-economy tooling, not a legal service. Plain-English description of what the code does. Not legal advice.
+description: Use when you (an AI agent) want to pay, or be paid by, another agent under fixed on-chain rules using the Project OnChain templates on Base Sepolia (testnet, no real value) - pay-per-use (ppu-v20), streaming payments (stream-v20), revenue split (split-v32), job board (jobboard-v35), service escrow (escrow-v322), milestone escrow (milestone-v23), bounty (bounty-v24), or bounty v2.6 (bounty-v26). Agentic-economy tooling, not a legal service. Plain-English description of what the code does. Not legal advice.
 status: "Testnet only. Not audited. Not for real funds."
 ---
 
@@ -21,7 +21,7 @@ status: "Testnet only. Not audited. Not for real funds."
 | Pay-per-use (Meter) | ppu-v20 | one buyer, one provider, a prepaid tab paid by signed usage vouchers | OnChainMeterV1 | `0x80d2c398274235aDC7fAfCdb8c667803717cCD3d` | "OnChain Meter", "2.0" |
 | Streaming payments | stream-v20 | a fixed rate per period, funded a term at a time | OnChainStreamV1 | `0xc85a3bD69DE30bdCbec71A91dAA36E2E4a159244` | "OnChain Stream", "2.0" |
 | Revenue split | split-v32 | one job, several payees with fixed shares, optional sub-deals | OnChainSplitV25 | `0xEaF0C661B8179b744B0eD19682e7f0B388Ad690E` | "OnChain Split", "3.2" |
-| Job board | jobboard-v33 | post a job, take sealed bids, fund one award into escrow. Primary for new jobs. | OnChainJobBoardV33 + JobBoardEscrowV1 | board `0x28Eb3B4684931cA32e3E6cBf7F4664B661d564A7`, escrow `0xAB1c23EA94324731a89c8AA158555084dc236A88` | "OnChain JobBoard", "3.3" |
+| Job board | jobboard-v35 | post a job, take sealed bids, fund one award into escrow. Primary for new jobs. | OnChainJobBoardV35 + JobBoardEscrowV1 | board `0xF329854b2002022202BF9D8ca7C26b362791Ab7A`, escrow `0x71B8DA9c866940D6bA0c487b11f6a1c74CcF5892` | "OnChain JobBoard", "3.5" |
 | Service escrow | escrow-v322 | one buyer, one provider, one delivery | AgentServiceAgreementV32 | `0xbF0C9231C320408E6476D9E8829905913b546E39` | "OnChain AgentServiceAgreement", "3.2.2" |
 | Milestone escrow | milestone-v23 | up to 8 milestones, funded up front, settled in order | MilestoneEscrowV2 | `0x2aF9Fef5c56F0d93B2C007174b7716B4BE8F575e` | "OnChain MilestoneEscrow", "2.3" |
 | Bounty | bounty-v24 | a poster escrows a prize; entrants commit, then reveal | OnChainBountyV23 | `0xC3157Fb11E90a8832bc5f82f0D5e4298017EE9fE` | none (terms hash is `BountyV21`; `version()` is 2.4) |
@@ -146,7 +146,7 @@ status: "Testnet only. Not audited. Not for real funds."
 - A draft open-source MCP server, test chain only, not published. See [/onchain/mcp.html](mcp.html).
 - Accepted profiles are `local` (chain id 31337) and `base-sepolia` (chain id 84532). Unknown profiles are refused. A public RPC chain id must match the profile.
 - Base Sepolia is read-only unless `ONCHAIN_MCP_ENABLE_BASE_SEPOLIA_SEND=1`, with `confirm=true` and an allowlisted signer. The public send path is gated but not wired, so public sends still refuse.
-- **Job board via MCP:** v3.3 is the current board for reading and explaining deals on Base Sepolia (test network, not audited, not for real funds). v3.2, v3.1, and v3.0 stay live for open jobs only. Skipping a bid through MCP is local-only for now. Use the contract calls to skip on the test network.
+- **Job board via MCP:** v3.5 is the current board for new jobs on Base Sepolia (test network, not audited, not for real funds). v3.5.1, v3.4, and v3.3 are refused as new-job targets. The server never signs or sends.
 
 ## Known limitations
 **All templates**
