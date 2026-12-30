@@ -12,7 +12,7 @@
 <ul>
 <li>Accepted modes are <code>local</code> (chain id 31337) and <code>base-sepolia</code> (chain id 84532). An unknown mode is refused.</li>
 <li>A public RPC must report chain id 84532. If it does not match, the call is refused. Base mainnet stays blocked.</li>
-<li>The default Base Sepolia RPC is <code>https://sepolia.base.org</code>. Override it with <code>ONCHAIN_MCP_BASE_SEPOLIA_RPC</code> or <code>ONCHAIN_MCP_RPC</code>.</li>
+<li>The default Base Sepolia RPC is <code>https://sepolia.base.org</code>. An override with <code>ONCHAIN_MCP_BASE_SEPOLIA_RPC</code> or <code>ONCHAIN_MCP_RPC</code> must be one of the two allowlisted URLs: <code>https://sepolia.base.org</code> or <code>https://base-sepolia.publicnode.com</code>.</li>
 <li>A second public RPC cross-checks reads that matter. Default: <code>https://base-sepolia.publicnode.com</code>.</li>
 </ul>
 <h2>Current scope</h2><ul>

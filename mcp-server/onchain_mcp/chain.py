@@ -53,7 +53,11 @@ REMOTE_TIMEOUT_SECONDS = 10          # per request, connect and read
 REMOTE_MAX_RESPONSE_BYTES = 1024 * 1024   # a larger reply is refused
 REMOTE_RATE_PER_MINUTE = 120         # per-client limit on requests this server sends to the remote endpoint
 REMOTE_RATE_BURST = 30
-MAX_UPSTREAM_CALLS_PER_TOOL = 80      # includes the second-RPC cross-check
+# 11 contract-wallet signers need at most 121 cached isValidSignature reads.
+# Cross-check doubles eth_call and eth_getCode, so the cap covers that case.
+MAX_UPSTREAM_CALLS_PER_TOOL = 280     # includes the second-RPC cross-check
+MAX_TRACKED_CLIENTS = 10000
+IDLE_CLIENT_SECONDS = 600
 CLIENT_KEY = contextvars.ContextVar("onchain_mcp_client", default="process")
 TOOL_BUDGET = contextvars.ContextVar("onchain_mcp_tool_budget", default=None)
 # The public endpoint refuses the default Python user agent (HTTP 403), so remote reads send this plain name.
@@ -130,7 +134,7 @@ def _check_base_sepolia_rpc_url(url):
     if (u.scheme != "https" or u.username is not None or u.password is not None or port not in (None, 443)
             or u.query or u.fragment or u.params):
         raise Refused("RPC endpoint refused: Base Sepolia mode only uses a pinned public https endpoint, with no key, "
-                      "port, query or fragment")
+                      "query or fragment, and with no port other than 443")
     host = (u.hostname or "").lower()
     path = u.path or ""
     if path not in ("", "/"):
@@ -168,6 +172,7 @@ class _RateLimiter:
         self.clock = clock
         self.tokens = float(burst)
         self.last = clock()
+        self.last_seen = self.last
         self.lock = threading.Lock()
 
     def take(self):
@@ -175,6 +180,7 @@ class _RateLimiter:
             now = self.clock()
             self.tokens = min(self.burst, self.tokens + max(0.0, now - self.last) * self.rate)
             self.last = now
+            self.last_seen = time.monotonic()
             if self.tokens >= 1:
                 self.tokens -= 1
                 return True
@@ -249,13 +255,29 @@ class ReadOnlyRpc:
             raise ChainError("cannot reach the local chain") from None
         return out
 
+    def _evict_limiters(self, now):
+        cutoff = now - IDLE_CLIENT_SECONDS
+        for key, lim in list(self._limiters.items()):
+            if lim.last_seen < cutoff:
+                del self._limiters[key]
+        if len(self._limiters) > MAX_TRACKED_CLIENTS:
+            overflow = len(self._limiters) - MAX_TRACKED_CLIENTS
+            oldest = sorted(self._limiters.items(), key=lambda kv: kv[1].last_seen)[:overflow]
+            for key, _ in oldest:
+                del self._limiters[key]
+
     def _client_limiter(self):
         key = CLIENT_KEY.get() or "process"
         with self._limiter_lock:
+            now = time.monotonic()
+            self._evict_limiters(now)
             lim = self._limiters.get(key)
             if lim is None:
                 lim = _RateLimiter()
                 self._limiters[key] = lim
+            lim.last_seen = now
+            if len(self._limiters) > MAX_TRACKED_CLIENTS:
+                self._evict_limiters(now)
             return lim
 
     def _post_remote(self, req):

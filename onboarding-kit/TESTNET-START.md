@@ -15,7 +15,7 @@ export ONCHAIN_MCP_NETWORK=base-sepolia
 ```
 
 - Without `ONCHAIN_MCP_NETWORK`, or with `ONCHAIN_MCP_NETWORK=local`, the connector stays in local mode and only talks to a local practice chain.
-- Default RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC` only to another keyless URL on the allowlist. Query strings and keyed paths are refused. Base mainnet hosts are refused.
+- Default RPC: `https://sepolia.base.org`. Override with `ONCHAIN_MCP_BASE_SEPOLIA_RPC` or `ONCHAIN_MCP_RPC` only to `https://sepolia.base.org` or `https://base-sepolia.publicnode.com`. Query strings and keyed paths are refused. Base mainnet hosts are refused.
 - A second public RPC cross-checks reads that matter. Default: `https://base-sepolia.publicnode.com`. Override with `ONCHAIN_MCP_RPC_SECONDARY`, or set `ONCHAIN_MCP_RPC_CROSSCHECK=0` to turn the check off.
 - Base Sepolia mode never reads local deployment files. It uses only the pinned Base Sepolia addresses.
 - Any value of `ONCHAIN_MCP_NETWORK` other than `local` or `base-sepolia` is refused.

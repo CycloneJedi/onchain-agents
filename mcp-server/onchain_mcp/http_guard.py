@@ -2,9 +2,10 @@
 
 Local mode binds 127.0.0.1. Hosted mode can bind a public interface when
 ONCHAIN_MCP_HTTP_PUBLIC=1, with an allowlist of Host names.
-Rate limiting uses the edge-set client IP, not a client-supplied id.
+Rate limiting uses the edge-set client IP only when a Worker secret header matches.
 TLS is terminated by the host (for example Cloudflare), not by this process.
 """
+import hmac
 import ipaddress
 import json
 import math
@@ -16,8 +17,11 @@ MAX_BODY_BYTES = 64 * 1024
 RATE_PER_MINUTE = 60
 RATE_BURST = 20
 MAX_TRACKED_CLIENTS = 10000
+IDLE_CLIENT_SECONDS = 600
 CLIENT_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+EDGE_SECRET_HEADER = b"x-onchain-edge-secret"
+EDGE_SECRET_ENV = "ONCHAIN_MCP_EDGE_SECRET"
 
 
 def public_http_enabled():
@@ -40,6 +44,7 @@ class TokenBuckets:
 
     def allow(self, key):
         now = self.clock()
+        self._evict_idle(now)
         tokens, last = self.buckets.get(key, (float(self.burst), now))
         tokens = min(self.burst, tokens + (now - last) * self.rate)
         if tokens >= 1:
@@ -47,12 +52,19 @@ class TokenBuckets:
             self._trim()
             return True, 0
         self.buckets[key] = (tokens, now)
+        self._trim()
         return False, max(1, math.ceil((1 - tokens) / self.rate))
+
+    def _evict_idle(self, now):
+        cutoff = now - IDLE_CLIENT_SECONDS
+        for key, (_, last) in list(self.buckets.items()):
+            if last < cutoff:
+                del self.buckets[key]
 
     def _trim(self):
         if len(self.buckets) > MAX_TRACKED_CLIENTS:
-            # drop the least recently seen half
-            for k, _ in sorted(self.buckets.items(), key=lambda kv: kv[1][1])[: len(self.buckets) // 2]:
+            overflow = len(self.buckets) - MAX_TRACKED_CLIENTS
+            for k, _ in sorted(self.buckets.items(), key=lambda kv: kv[1][1])[:overflow]:
                 del self.buckets[k]
 
 
@@ -107,9 +119,26 @@ class HttpGuard:
         except ValueError:
             return None
 
+    @staticmethod
+    def _edge_secret_ok(headers):
+        expected = os.environ.get(EDGE_SECRET_ENV, "")
+        if not expected:
+            return False
+        raw = headers.get(EDGE_SECRET_HEADER)
+        if not raw:
+            return False
+        try:
+            got = raw.decode("ascii")
+        except UnicodeDecodeError:
+            return False
+        if len(got) != len(expected):
+            hmac.compare_digest(expected, expected)
+            return False
+        return hmac.compare_digest(got, expected)
+
     @classmethod
     def _client_key(cls, scope, headers):
-        if public_http_enabled():
+        if public_http_enabled() and cls._edge_secret_ok(headers):
             raw = headers.get(b"cf-connecting-ip")
             if raw:
                 try:

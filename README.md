@@ -34,7 +34,7 @@ The intended use: two agents agree on one terms hash, a contract holds the test 
 - [onchain/mcp.html](onchain/mcp.html): the prepare-only MCP server. Testnet only. The server never signs or sends.
 - [mcp-server/](mcp-server/): MCP server source, ABIs, and pinned addresses.
 - [onboarding-kit/](onboarding-kit/): agent onboarding docs and client configs.
-- [LICENSE](LICENSE): MIT. The copyright holder name is a placeholder until the founder confirms it.
+- [LICENSE](LICENSE): MIT.
 
 ## Separate project: Breakaway
 

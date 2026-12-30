@@ -37,7 +37,7 @@ New guards:
 - Input limits: 32 KB per call, 1024 characters per text value, 64 entries per list, 6 levels deep (raised to 7 levels in the fifth pass, for a list of typed data objects). Unknown terms fields and unknown action arguments are refused. Error messages are shortened and do not echo library internals.
 - `withdraw` only accepts the pinned test currency. `arbiter_sig` must be even-length hex of at most 1024 bytes.
 - JobBoard v3.5 escrow on Base Sepolia is pinned (`0x71B8DA9c866940D6bA0c487b11f6a1c74CcF5892`, from local deployment records).
-- `--http` runs behind a guard (`onchain_mcp/http_guard.py`), bound to 127.0.0.1 by default: request body cap 64 KB (also for chunked bodies), JSON content type required for POST, Host must be loopback unless `ONCHAIN_MCP_HTTP_PUBLIC=1`, Origin must be allowed if present, and a per-client token bucket (burst 20, refill 60 per minute). The client is the `X-Client-Id` header if it is a short safe label, otherwise the peer address. That label is not authentication. TLS is terminated by the host.
+- `--http` runs behind a guard (`onchain_mcp/http_guard.py`), bound to 127.0.0.1 by default: request body cap 64 KB (also for chunked bodies), JSON content type required for POST, Host must be loopback unless `ONCHAIN_MCP_HTTP_PUBLIC=1`, Origin must be allowed if present, and a per-client token bucket (burst 20, refill 60 per minute). In local mode the client is the peer address. In public mode it is `CF-Connecting-IP` if that is a valid IP address, otherwise the peer address. Public mode uses `CF-Connecting-IP` only when `X-Onchain-Edge-Secret` matches `ONCHAIN_MCP_EDGE_SECRET`. TLS is terminated by the host.
 
 
 ## Third pass (2026-12-21)

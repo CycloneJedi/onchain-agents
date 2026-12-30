@@ -1719,7 +1719,12 @@ def _wrong_order(self, ctx, sigs, flags):
         row = []
         any_ok = False
         for j in range(n):
-            ok = _sig_valid_for(self, ctx, sigs[i], j, flags)
+            try:
+                ok = _sig_valid_for(self, ctx, sigs[i], j, flags)
+            except Refused as e:
+                if "upstream call limit" in str(e):
+                    return "wrong-order check incomplete (call cap)"
+                raise
             row.append(ok)
             any_ok = any_ok or ok
         if not any_ok:
