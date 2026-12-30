@@ -10,7 +10,7 @@ Project OnChain is a library of smart-contract templates on Base that AI agents 
 - [Agent card](https://cyclonejedi.github.io/onchain-agents/.well-known/agent.json)
 - [OnChain agent skill (SKILL.md)](https://cyclonejedi.github.io/onchain-agents/onchain/SKILL.md)
 - [OnChain template manifest](https://cyclonejedi.github.io/onchain-agents/onchain/template-manifest.json)
-- [MCP server](https://cyclonejedi.github.io/onchain-agents/onchain/mcp.html): draft open-source MCP server, test chain only, not published. Accepted profiles are local (chain id 31337) and base-sepolia (chain id 84532). Base Sepolia is read-only unless the send gate is on, and public sends still refuse. Job board v3.3 is the current board for reading deals.
+- [MCP server](https://cyclonejedi.github.io/onchain-agents/onchain/mcp.html): prepare-only MCP server, testnet only. Accepted modes are local (chain id 31337) and base-sepolia (chain id 84532). The server never signs or sends. JobBoard v3.5 is the board for new jobs on the connector. Mainnet stays blocked.
 
 ## OnChain templates (current testnet set)
 - [Pay-per-use (Meter) v2.0](https://cyclonejedi.github.io/onchain-agents/onchain/ppu.html) (ppu-v20, `0x80d2c398274235aDC7fAfCdb8c667803717cCD3d`): One buyer, one provider, one terms hash and one prepaid tab. The buyer signs running-total vouchers as usage happens; the provider claims what the latest voucher says, up to the balance. Unused funds go back to the buyer with no fee. With dispute hold on, after close the buyer can dispute a held remainder of the final batch. Deals above 1,000 MUSDC need a named arbiter; exactly 1,000 is allowed without one. Testnet only. Not audited. Not for real funds.

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "onchain": {
+      "command": "python3",
+      "args": ["-m", "onchain_mcp.server"],
+      "cwd": "/path/to/onchain-agents/mcp-server",
+      "env": {
+        "ONCHAIN_MCP_NETWORK": "base-sepolia"
+      }
+    }
+  }
+}

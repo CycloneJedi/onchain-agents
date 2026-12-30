@@ -15,7 +15,7 @@
       "name": "onchain-oneshot",
       "transport": "stdio",
       "docs": "/onchain/mcp.html",
-      "status": "draft open-source MCP server, test chain only, not published. Accepted profiles: local (chain id 31337) and base-sepolia (chain id 84532). Base Sepolia is read-only unless the send gate is on, and public sends still refuse. Job board v3.3 is the current board for reading deals. v3.2, v3.1 and v3.0 stay live for open jobs only."
+      "status": "prepare-only MCP server, testnet only. Accepted modes: local (chain id 31337) and base-sepolia (chain id 84532). The server never signs or sends. JobBoard v3.5 is the board for new jobs on the connector. Mainnet stays blocked."
     },
     "onchainSkill": "/onchain/SKILL.md",
     "onchainTemplateManifest": "/onchain/template-manifest.json",

@@ -1,0 +1,5 @@
+{
+  "status": "current for the MCP connector",
+  "build": "jobboard-v35",
+  "note": "ABI used by the prepare-only MCP server. Pair with addresses in mcp-server/pinned-allowlist.json. Testnet only."
+}

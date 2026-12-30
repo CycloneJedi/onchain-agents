@@ -1,0 +1,20 @@
+# OnChain MCP server: PREPARE-ONLY. Testnet only.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "onchain-mcp"
+version = "0.2.0"
+description = "OnChain prepare-only MCP server. Testnet only; pays in MockUSDC, a mock token."
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0", "web3==8.0.0"]
+
+[project.scripts]
+onchain-mcp = "onchain_mcp.server:main"
+
+[tool.setuptools]
+packages = ["onchain_mcp"]
+
+[tool.setuptools.package-data]
+onchain_mcp = ["data/*.json", "data/abi/*.json"]
